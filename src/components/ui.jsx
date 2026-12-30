@@ -83,3 +83,19 @@ export function Pagination({ pagination, onChange }) {
     </div>
   );
 }
+
+export const Field = ({ label, className = "", ...props }) => (
+  <label className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+    {label}
+    <input {...props} className={input} />
+  </label>
+);
+
+export const Select = ({ label, children, className = "", ...props }) => (
+  <label className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+    {label}
+    <select {...props} className={input}>
+      {children}
+    </select>
+  </label>
+);
