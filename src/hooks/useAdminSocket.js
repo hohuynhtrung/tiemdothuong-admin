@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { api } from "../lib/api";
-import { createSocket } from "../lib/";
+import { createSocket } from "../lib/socket";
 import { bumpChat, useChat } from "../stores/chat";
 
 export function useAdminSocket(enabled) {
