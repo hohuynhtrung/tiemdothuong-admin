@@ -4,6 +4,7 @@ import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
 import { PAYMENT, STATUS, dateTime, vnd } from "../lib/format";
 import SearchInput from "../components/SearchInput";
+import ExportOrders from "../components/ExportOrders";
 
 export default function Orders() {
   const { params, update, query } = useListParams();
@@ -12,6 +13,7 @@ export default function Orders() {
   return (
     <>
       <Title>Đơn hàng</Title>
+      <ExportOrders status={params.get("status")} />
       <div className="mb-4 flex flex-wrap gap-3">
         <SearchInput
           value={params.get("q") ?? ""}

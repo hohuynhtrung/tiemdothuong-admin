@@ -10,6 +10,9 @@ import {
 import { Card, Table, Title, input } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { STATUS, vnd } from "../lib/format";
+import LowStock from "../components/LowStock";
+import { Button } from "../components/ui";
+import { download } from "../lib/download";
 
 const RANGES = {
   "1d": "Hôm nay",
@@ -54,7 +57,7 @@ export default function Dashboard() {
           </Card>
         ))}
       </div>
-
+      <LowStock />
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -74,6 +77,17 @@ export default function Dashboard() {
               </option>
             ))}
           </select>
+          <Button
+            variant="outline"
+            onClick={() =>
+              download(
+                `/admin/export/revenue?range=${range}`,
+                `doanh-thu-${range}.xlsx`,
+              )
+            }
+          >
+            Xuất Excel
+          </Button>
         </div>
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={revenue ?? []}>

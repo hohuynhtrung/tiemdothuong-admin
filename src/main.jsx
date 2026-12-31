@@ -34,6 +34,8 @@ const router = createBrowserRouter([
       },
       { path: "coupons", lazy: page(() => import("./pages/Coupons")) },
       { path: "flash-sales", lazy: page(() => import("./pages/FlashSales")) },
+      { path: "chat", lazy: page(() => import("./pages/Chat")) },
+      { path: "reviews", lazy: page(() => import("./pages/Reviews")) },
     ],
   },
 ]);

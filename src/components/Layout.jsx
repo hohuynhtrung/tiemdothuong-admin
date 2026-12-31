@@ -5,6 +5,8 @@ import Logo from "./Logo";
 import { api, refreshSession, run } from "../lib/api";
 import { useAuth } from "../stores/auth";
 import { confirm } from "../stores/confirm";
+import { useAdminSocket } from "../hooks/useAdminSocket";
+import { useChat } from "../stores/chat";
 
 const menu = [
   ["/", "Tổng quan"],
@@ -14,6 +16,8 @@ const menu = [
   ["/customers", "Khách hàng"],
   ["/coupons", "Mã giảm giá"],
   ["/flash-sales", "Flash sale"],
+  ["/chat", "Chat"],
+  ["/reviews", "Đánh giá"],
   ["/profile", "Tài khoản"],
 ];
 
@@ -21,6 +25,8 @@ export default function Layout() {
   const { user, ready, clear } = useAuth();
   const { pathname } = useLocation();
   const main = useRef(null);
+  const unread = useChat((s) => s.unread);
+  useAdminSocket(user?.role === "ADMIN");
 
   useEffect(() => {
     refreshSession().catch(() => {});
@@ -60,6 +66,11 @@ export default function Layout() {
               }
             >
               {label}
+              {to === "/chat" && unread > 0 && (
+                <span className="ml-2 rounded-full bg-accent px-2 text-xs text-white">
+                  {unread}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
