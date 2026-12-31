@@ -1,12 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import {
-  Button,
-  Pagination,
-  Select,
-  Table,
-  Title,
-  input,
-} from "../components/ui";
+import ConfirmDialog from "../components/ConfirmDialog";
+import SearchInput from "../components/SearchInput";
+import { Pagination, Select, Table, Title } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
 import { api, run } from "../lib/api";
@@ -17,16 +13,17 @@ export default function Products() {
   const { data, error, reload } = useFetch(`/admin/products?${query}`);
   const { data: categories } = useFetch("/categories");
   const { data: brands } = useFetch("/brands");
+  const [stopping, setStopping] = useState(null);
 
-  async function hide(p) {
-    if (!window.confirm(`Ngừng bán "${p.name}"?`)) return;
-    await run(() => api.delete(`/admin/products/${p.id}`), "Đã ngừng bán");
+  async function mutate(action, message) {
+    await run(action, message);
     reload();
   }
 
-  function search(e) {
-    e.preventDefault();
-    update({ q: new FormData(e.currentTarget).get("q").trim() });
+  function stop() {
+    const { id } = stopping;
+    setStopping(null);
+    mutate(() => api.delete(`/admin/products/${id}`), "Đã ngừng bán");
   }
 
   return (
@@ -40,16 +37,12 @@ export default function Products() {
           Thêm sản phẩm
         </Link>
       </div>
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <form key={params.get("q")} onSubmit={search} className="flex gap-2">
-          <input
-            name="q"
-            defaultValue={params.get("q") ?? ""}
-            placeholder="Tên sản phẩm"
-            className={input}
-          />
-          <Button>Tìm</Button>
-        </form>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <SearchInput
+          value={params.get("q") ?? ""}
+          onSearch={(q) => update({ q }, { replace: true })}
+          placeholder="Tên sản phẩm"
+        />
         <Select
           aria-label="Danh mục"
           value={params.get("category") ?? ""}
@@ -81,17 +74,7 @@ export default function Products() {
           <Table
             rows={data.items}
             columns={[
-              {
-                label: "Tên",
-                render: (p) => (
-                  <Link
-                    to={`/products/${p.id}`}
-                    className="font-semibold text-brand-700"
-                  >
-                    {p.name}
-                  </Link>
-                ),
-              },
+              { label: "Tên", render: (p) => p.name },
               { label: "Danh mục", render: (p) => p.category.name },
               { label: "Giá từ", render: (p) => vnd(p.minPrice) },
               {
@@ -103,19 +86,44 @@ export default function Products() {
               },
               {
                 label: "Trạng thái",
-                render: (p) => (p.isActive ? "Đang bán" : "Ngừng bán"),
+                render: (p) => (
+                  <span className={p.isActive ? "" : "text-accent"}>
+                    {p.isActive ? "Đang bán" : "Ngừng bán"}
+                  </span>
+                ),
               },
               {
-                label: "",
-                render: (p) =>
-                  p.isActive && (
-                    <button
-                      onClick={() => hide(p)}
-                      className="font-semibold text-accent"
+                label: "Thao tác",
+                render: (p) => (
+                  <div className="flex gap-2 whitespace-nowrap font-semibold">
+                    <Link
+                      to={`/products/${p.id}`}
+                      className="rounded-full border border-brand-500 px-3 py-1 text-brand-700"
                     >
-                      Ngừng bán
-                    </button>
-                  ),
+                      Sửa
+                    </Link>
+                    {p.isActive ? (
+                      <button
+                        onClick={() => setStopping(p)}
+                        className="rounded-full border border-accent px-3 py-1 text-accent"
+                      >
+                        Ngừng bán
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() =>
+                          mutate(
+                            () => api.patch(`/admin/products/${p.id}/restore`),
+                            "Đã bán trở lại",
+                          )
+                        }
+                        className="rounded-full bg-accent px-3 py-1 text-white"
+                      >
+                        Bán trở lại
+                      </button>
+                    )}
+                  </div>
+                ),
               },
             ]}
           />
@@ -124,6 +132,15 @@ export default function Products() {
             onChange={(page) => update({ page: String(page) })}
           />
         </>
+      )}
+      {stopping && (
+        <ConfirmDialog
+          title="Ngừng bán?"
+          message={`Bạn có muốn ngừng bán "${stopping.name}" không?`}
+          confirmText="Ngừng bán"
+          onConfirm={stop}
+          onCancel={() => setStopping(null)}
+        />
       )}
     </>
   );

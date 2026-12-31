@@ -1,31 +1,23 @@
 import { Link } from "react-router";
-import { Button, Pagination, Table, Title, input } from "../components/ui";
+import { Pagination, Table, Title, input } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
 import { PAYMENT, STATUS, dateTime, vnd } from "../lib/format";
+import SearchInput from "../components/SearchInput";
 
 export default function Orders() {
   const { params, update, query } = useListParams();
   const { data, error } = useFetch(`/admin/orders?${query}`);
 
-  function search(e) {
-    e.preventDefault();
-    update({ q: new FormData(e.currentTarget).get("q").trim() });
-  }
-
   return (
     <>
       <Title>Đơn hàng</Title>
       <div className="mb-4 flex flex-wrap gap-3">
-        <form key={params.get("q")} onSubmit={search} className="flex gap-2">
-          <input
-            name="q"
-            defaultValue={params.get("q") ?? ""}
-            placeholder="Mã đơn, tên, email"
-            className={input}
-          />
-          <Button>Tìm</Button>
-        </form>
+        <SearchInput
+          value={params.get("q") ?? ""}
+          onSearch={(q) => update({ q }, { replace: true })}
+          placeholder="Mã đơn, tên, email"
+        />
         <select
           aria-label="Trạng thái"
           value={params.get("status") ?? ""}

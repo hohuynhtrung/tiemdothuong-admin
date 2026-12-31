@@ -4,14 +4,14 @@ import { useSearchParams } from "react-router";
 export function useListParams() {
   const [params, setParams] = useSearchParams();
 
-  function update(changes) {
+  function update(changes, options) {
     const next = new URLSearchParams(params);
     next.delete("page");
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    setParams(next);
+    setParams(next, options);
   }
 
   return { params, update, query: params.toString() };

@@ -11,10 +11,23 @@ import { Card, Table, Title, input } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { STATUS, vnd } from "../lib/format";
 
+const RANGES = {
+  "1d": "Hôm nay",
+  "7d": "7 ngày",
+  "30d": "30 ngày",
+  "12m": "12 tháng",
+};
+
+function tick(p) {
+  if (p.length === 13) return `${p.slice(11)}h`;
+  if (p.length === 10) return `${p.slice(8)}/${p.slice(5, 7)}`;
+  return `${p.slice(5)}/${p.slice(2, 4)}`;
+}
+
 export default function Dashboard() {
-  const [by, setBy] = useState("day");
+  const [range, setRange] = useState("30d");
+  const { data: revenue } = useFetch(`/admin/dashboard/revenue?range=${range}`);
   const { data, error } = useFetch("/admin/dashboard/summary");
-  const { data: revenue } = useFetch(`/admin/dashboard/revenue?by=${by}`);
 
   if (error) return <p className="text-accent">{error}</p>;
   if (!data) return <p>Đang tải...</p>;
@@ -43,24 +56,28 @@ export default function Dashboard() {
       </div>
 
       <Card>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-bold">Doanh thu</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold">Doanh thu</h2>
+            <p className="text-2xl font-extrabold text-accent">
+              {vnd((revenue ?? []).reduce((sum, r) => sum + r.revenue, 0))}
+            </p>
+          </div>
           <select
-            value={by}
-            onChange={(e) => setBy(e.target.value)}
+            value={range}
+            onChange={(e) => setRange(e.target.value)}
             className={input}
           >
-            <option value="day">30 ngày</option>
-            <option value="month">12 tháng</option>
+            {Object.entries(RANGES).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
           </select>
         </div>
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={revenue ?? []}>
-            <XAxis
-              dataKey="period"
-              tickFormatter={(p) => p.slice(5)}
-              fontSize={12}
-            />
+            <XAxis dataKey="period" tickFormatter={tick} fontSize={12} />
             <YAxis
               tickFormatter={(v) =>
                 v.toLocaleString("vi-VN", { notation: "compact" })

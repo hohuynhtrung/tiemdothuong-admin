@@ -1,5 +1,7 @@
-import { Suspense, useEffect } from "react";
-import { Navigate, NavLink, Outlet } from "react-router";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import ConfirmDialog from "./ConfirmDialog";
+import Logo from "./Logo";
 import { api, refreshSession, run } from "../lib/api";
 import { useAuth } from "../stores/auth";
 
@@ -15,27 +17,33 @@ const menu = [
 
 export default function Layout() {
   const { user, ready, clear } = useAuth();
+  const { pathname } = useLocation();
+  const main = useRef(null);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     refreshSession().catch(() => {});
   }, []);
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+  }, [pathname]);
 
   if (!ready) return <p className="p-10 text-center">Đang tải...</p>;
   if (user?.role !== "ADMIN") return <Navigate to="/login" replace />;
 
-  const logout = () =>
-    run(async () => {
+  async function logout() {
+    setLeaving(false);
+    await run(async () => {
       await api.post("/auth/logout");
       clear();
     }, "Đã đăng xuất");
+  }
 
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="border-brand-100 bg-white p-4 md:w-56 md:shrink-0 md:border-r print:hidden">
-        <p className="mb-4 text-lg font-extrabold text-brand-700">
-          Tiệm đồ thường
-        </p>
-        <nav className="flex gap-1 overflow-x-auto md:flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden md:flex-row print:block print:h-auto print:overflow-visible">
+      <aside className="flex shrink-0 flex-col border-b border-brand-100 bg-white p-4 md:w-60 md:border-b-0 md:border-r print:hidden">
+        <Logo className="mb-4 text-base!" />
+        <nav className="flex gap-1 overflow-x-auto md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">
           {menu.map(([to, label]) => (
             <NavLink
               key={to}
@@ -49,18 +57,38 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <button
-          onClick={logout}
-          className="mt-4 px-3 text-sm font-semibold text-accent"
-        >
-          Đăng xuất
-        </button>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-brand-100 pt-3 md:flex-col md:items-start">
+          <p
+            className="max-w-full truncate text-sm text-ink/60"
+            title={user.email}
+          >
+            {user.email}
+          </p>
+          <button
+            onClick={() => setLeaving(true)}
+            className="shrink-0 text-sm font-semibold text-accent cursor-pointer"
+          >
+            Đăng xuất
+          </button>
+        </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8 print:p-0">
+      <main
+        ref={main}
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-8 print:overflow-visible print:p-0"
+      >
         <Suspense fallback={<p>Đang tải...</p>}>
           <Outlet />
         </Suspense>
       </main>
+      {leaving && (
+        <ConfirmDialog
+          title="Đăng xuất?"
+          message="Bạn có muốn đăng xuất khỏi trang quản trị không?"
+          confirmText="Đăng xuất"
+          onConfirm={logout}
+          onCancel={() => setLeaving(false)}
+        />
+      )}
     </div>
   );
 }
