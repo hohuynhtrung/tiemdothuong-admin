@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, Select, Table, Title } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { api, run } from "../lib/api";
+import { confirm } from "../stores/confirm";
 
 function Section({ title, type, imageField, imagePath, tree }) {
   const { data, reload } = useFetch(`/${type}`);
@@ -42,9 +43,13 @@ function Section({ title, type, imageField, imagePath, tree }) {
     );
   }
 
-  function remove(row) {
-    if (window.confirm(`Xóa "${row.name}"?`))
-      mutate(() => api.delete(`/admin/${type}/${row.id}`), "Đã xóa");
+  async function remove(row) {
+    const ok = await confirm({
+      title: "Xóa?",
+      message: `Bạn có muốn xóa "${row.name}" không?`,
+      confirmText: "Xóa",
+    });
+    if (ok) mutate(() => api.delete(`/admin/${type}/${row.id}`), "Đã xóa");
   }
 
   return (

@@ -4,6 +4,7 @@ import { Button, Card, Field, Title } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { api, run } from "../lib/api";
 import { STATUS, vnd } from "../lib/format";
+import { confirm } from "../stores/confirm";
 
 const fields = [
   ["recipient", "Người nhận"],
@@ -55,11 +56,15 @@ export default function CustomerDetail() {
     if (ok) setEditing(null);
   }
 
-  function removeAddress(a) {
-    if (window.confirm("Xóa địa chỉ này?")) {
-      setEditing(null);
-      mutate(() => api.delete(`${base}/addresses/${a.id}`), "Đã xóa địa chỉ");
-    }
+  async function removeAddress(a) {
+    const ok = await confirm({
+      title: "Xóa địa chỉ?",
+      message: `Bạn có muốn xóa địa chỉ của ${a.recipient} không?`,
+      confirmText: "Xóa",
+    });
+    if (!ok) return;
+    setEditing(null);
+    mutate(() => api.delete(`${base}/addresses/${a.id}`), "Đã xóa địa chỉ");
   }
 
   return (

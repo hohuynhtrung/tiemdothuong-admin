@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
-import ConfirmDialog from "./ConfirmDialog";
+import ConfirmHost from "./ConfirmHost";
 import Logo from "./Logo";
 import { api, refreshSession, run } from "../lib/api";
 import { useAuth } from "../stores/auth";
+import { confirm } from "../stores/confirm";
 
 const menu = [
   ["/", "Tổng quan"],
@@ -13,13 +14,13 @@ const menu = [
   ["/customers", "Khách hàng"],
   ["/coupons", "Mã giảm giá"],
   ["/flash-sales", "Flash sale"],
+  ["/profile", "Tài khoản"],
 ];
 
 export default function Layout() {
   const { user, ready, clear } = useAuth();
   const { pathname } = useLocation();
   const main = useRef(null);
-  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     refreshSession().catch(() => {});
@@ -32,7 +33,12 @@ export default function Layout() {
   if (user?.role !== "ADMIN") return <Navigate to="/login" replace />;
 
   async function logout() {
-    setLeaving(false);
+    const ok = await confirm({
+      title: "Đăng xuất?",
+      message: "Bạn có muốn đăng xuất khỏi trang quản trị không?",
+      confirmText: "Đăng xuất",
+    });
+    if (!ok) return;
     await run(async () => {
       await api.post("/auth/logout");
       clear();
@@ -65,8 +71,8 @@ export default function Layout() {
             {user.email}
           </p>
           <button
-            onClick={() => setLeaving(true)}
-            className="shrink-0 text-sm font-semibold text-accent cursor-pointer"
+            onClick={logout}
+            className="shrink-0 text-sm font-semibold text-accent"
           >
             Đăng xuất
           </button>
@@ -80,15 +86,7 @@ export default function Layout() {
           <Outlet />
         </Suspense>
       </main>
-      {leaving && (
-        <ConfirmDialog
-          title="Đăng xuất?"
-          message="Bạn có muốn đăng xuất khỏi trang quản trị không?"
-          confirmText="Đăng xuất"
-          onConfirm={logout}
-          onCancel={() => setLeaving(false)}
-        />
-      )}
+      <ConfirmHost />
     </div>
   );
 }

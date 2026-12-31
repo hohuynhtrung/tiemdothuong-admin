@@ -5,6 +5,7 @@ import { Button, Card, Title, input } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { api, run } from "../lib/api";
 import { PAYMENT, STATUS, dateTime, vnd } from "../lib/format";
+import { confirm } from "../stores/confirm";
 
 export default function OrderDetail() {
   const { code } = useParams();
@@ -21,11 +22,17 @@ export default function OrderDetail() {
     setBusy(false);
   }
 
-  function changeStatus(status) {
-    if (status === "CANCELLED" && !window.confirm("Hủy đơn này?")) return;
+  async function changeStatus(status) {
+    if (status === "CANCELLED") {
+      const ok = await confirm({
+        title: "Hủy đơn?",
+        message: `Bạn có muốn hủy đơn ${code} không?`,
+        confirmText: "Hủy đơn",
+      });
+      if (!ok) return;
+    }
     act("status", { status }, "Đã cập nhật trạng thái");
   }
-
   function saveNote(e) {
     e.preventDefault();
     act(

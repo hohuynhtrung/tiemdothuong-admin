@@ -20,6 +20,7 @@ const router = createBrowserRouter([
     hydrateFallbackElement: loading,
     children: [
       { index: true, lazy: page(() => import("./pages/Dashboard")) },
+      { path: "profile", lazy: page(() => import("./pages/Profile")) },
       { path: "orders", lazy: page(() => import("./pages/Orders")) },
       { path: "orders/:code", lazy: page(() => import("./pages/OrderDetail")) },
       { path: "products", lazy: page(() => import("./pages/Products")) },

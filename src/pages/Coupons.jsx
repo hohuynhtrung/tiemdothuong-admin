@@ -14,6 +14,8 @@ import { useListParams } from "../hooks/useListParams";
 import { api, run } from "../lib/api";
 import { toISO, toLocalInput } from "../lib/date";
 import { dateTime, vnd } from "../lib/format";
+import SearchInput from "../components/SearchInput";
+import { confirm } from "../stores/confirm";
 
 function CouponForm({ coupon, onDone, onCancel }) {
   const c = coupon ?? {};
@@ -136,29 +138,25 @@ export default function Coupons() {
   const [editing, setEditing] = useState(null);
 
   async function remove(c) {
-    if (!window.confirm(`Xóa mã ${c.code}? Mã đã dùng sẽ chỉ bị tắt.`)) return;
+    const ok = await confirm({
+      title: "Xóa mã?",
+      message: `Xóa mã ${c.code}? Mã đã dùng sẽ chỉ bị tắt.`,
+      confirmText: "Xóa",
+    });
+    if (!ok) return;
     await run(() => api.delete(`/admin/coupons/${c.id}`), "Đã xử lý");
     reload();
-  }
-
-  function search(e) {
-    e.preventDefault();
-    update({ q: new FormData(e.currentTarget).get("q").trim() });
   }
 
   return (
     <>
       <Title>Mã giảm giá</Title>
       <div className="mb-4 flex flex-wrap justify-between gap-3">
-        <form key={params.get("q")} onSubmit={search} className="flex gap-2">
-          <input
-            name="q"
-            defaultValue={params.get("q") ?? ""}
-            placeholder="Tìm mã"
-            className={input}
-          />
-          <Button>Tìm</Button>
-        </form>
+        <SearchInput
+          value={params.get("q") ?? ""}
+          onSearch={(q) => update({ q }, { replace: true })}
+          placeholder="Tìm mã"
+        />
         <Button onClick={() => setEditing({})}>Tạo mã</Button>
       </div>
       {editing && (
