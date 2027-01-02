@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useChat } from "../stores/chat";
+import { useBadges } from "../stores/badges";
 
 const groups = [
   { items: [["/", "Tổng quan"]] },
@@ -41,6 +42,13 @@ export default function SidebarNav() {
   const [closed, setClosed] = useState([]);
   const { pathname } = useLocation();
   const unread = useChat((s) => s.unread);
+  const badges = useBadges();
+  const counts = {
+    "/orders": badges.orders,
+    "/reviews": badges.reviews,
+    "/customers": badges.customers,
+    "/chat": unread,
+  };
 
   const toggle = (title) =>
     setClosed((list) =>
@@ -54,7 +62,6 @@ export default function SidebarNav() {
         const active = items.some(
           ([to]) => to !== "/" && pathname.startsWith(to),
         );
-        const hasChat = items.some(([to]) => to === "/chat");
 
         return (
           <div
@@ -70,7 +77,14 @@ export default function SidebarNav() {
                 }`}
               >
                 {title}
-                {!open && hasChat && <Count value={unread} />}
+                {!open && (
+                  <Count
+                    value={items.reduce(
+                      (sum, [to]) => sum + (counts[to] ?? 0),
+                      0,
+                    )}
+                  />
+                )}
                 <span
                   aria-hidden="true"
                   className={`ml-auto text-base transition-transform ${open ? "rotate-90" : ""}`}
@@ -91,7 +105,7 @@ export default function SidebarNav() {
                     }
                   >
                     {label}
-                    {to === "/chat" && <Count value={unread} />}
+                    <Count value={counts[to]} />
                   </NavLink>
                 ))}
               </div>

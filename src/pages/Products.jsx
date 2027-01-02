@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchInput from "../components/SearchInput";
+import ProductDetail from "../components/ProductDetail";
 import { Pagination, Select, Table, Title } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
@@ -15,6 +16,7 @@ export default function Products() {
   const { data: categories } = useFetch("/categories");
   const { data: brands } = useFetch("/brands");
   const [stopping, setStopping] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   async function mutate(action, message) {
     await run(action, message);
@@ -78,7 +80,23 @@ export default function Products() {
               { label: "Ảnh", render: (p) => <Thumb images={p.images} /> },
               { label: "Tên", render: (p) => p.name },
               { label: "Danh mục", render: (p) => p.category.name },
-              { label: "Giá từ", render: (p) => vnd(p.minPrice) },
+              {
+                label: "Giá từ",
+                render: (p) => (
+                  <div className="whitespace-nowrap">
+                    {p.salePrice != null && p.salePrice < p.minPrice ? (
+                      <>
+                        <p className="font-bold text-accent">
+                          {vnd(p.salePrice)} (Đang sale)
+                        </p>
+                        <s className="text-ink/50">{vnd(p.minPrice)}</s>
+                      </>
+                    ) : (
+                      vnd(p.minPrice)
+                    )}
+                  </div>
+                ),
+              },
               {
                 label: "Tồn kho",
                 render: (p) =>
@@ -107,7 +125,7 @@ export default function Products() {
                     {p.isActive ? (
                       <button
                         onClick={() => setStopping(p)}
-                        className="rounded-full border border-accent px-3 py-1 text-accent"
+                        className="rounded-full border border-accent px-3 py-1 text-accent cursor-pointer"
                       >
                         Ngừng bán
                       </button>
@@ -119,11 +137,17 @@ export default function Products() {
                             "Đã bán trở lại",
                           )
                         }
-                        className="rounded-full bg-accent px-3 py-1 text-white"
+                        className="rounded-full bg-accent px-3 py-1 text-white cursor-pointer"
                       >
                         Bán trở lại
                       </button>
                     )}
+                    <button
+                      onClick={() => setViewing(p.id)}
+                      className="rounded-full bg-brand-100 px-3 py-1 text-brand-700 cursor-pointer"
+                    >
+                      Xem
+                    </button>
                   </div>
                 ),
               },
@@ -143,6 +167,9 @@ export default function Products() {
           onConfirm={stop}
           onCancel={() => setStopping(null)}
         />
+      )}
+      {viewing && (
+        <ProductDetail id={viewing} onClose={() => setViewing(null)} />
       )}
     </>
   );

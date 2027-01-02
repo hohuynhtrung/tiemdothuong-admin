@@ -7,6 +7,7 @@ import { useAdminSocket } from "../hooks/useAdminSocket";
 import { api, refreshSession, run } from "../lib/api";
 import { useAuth } from "../stores/auth";
 import { confirm } from "../stores/confirm";
+import { useAdminBadges } from "../hooks/useAdminBadges";
 
 export default function Layout() {
   const { user, ready, clear } = useAuth();
@@ -15,6 +16,7 @@ export default function Layout() {
   const main = useRef(null);
   const menuOpen = menuAt === key; // chuyển trang thì menu mobile tự đóng
   useAdminSocket(user?.role === "ADMIN");
+  useAdminBadges(user?.role === "ADMIN", pathname);
 
   useEffect(() => {
     refreshSession().catch(() => {});
