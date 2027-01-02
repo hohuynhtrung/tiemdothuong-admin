@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useBlocker, useNavigate, useParams } from "react-router";
-import ConfirmDialog from "../components/ConfirmDialog";
 import toast from "react-hot-toast";
+import ConfirmDialog from "../components/ConfirmDialog";
 import ProductImages from "../components/ProductImages";
 import VariantEditor, { newKey } from "../components/VariantEditor";
 import { Button, Card, Field, Select, Title, input } from "../components/ui";
@@ -35,16 +35,22 @@ function Form({ product, categories, brands }) {
   const [variants, setVariants] = useState(
     () => product?.variants.map((v) => ({ ...v, key: newKey() })) ?? [],
   );
+  const [pending, setPending] = useState([]);
   const [saving, setSaving] = useState(false);
   const [writing, setWriting] = useState(false);
-  // so với bản đã lưu để biết có đang sửa dở không
-  const snapshot = JSON.stringify([form, variants.map(({ key, ...v }) => v)]);
+
+  const snapshot = JSON.stringify([
+    form,
+    variants.map(({ key, ...v }) => v),
+    pending.length,
+  ]);
   const [baseline, setBaseline] = useState(snapshot);
   const dirty = useRef(false);
   useEffect(() => {
     dirty.current = snapshot !== baseline;
   }, [snapshot, baseline]);
   const blocker = useBlocker(() => dirty.current);
+
   const bind = (k) => ({
     value: form[k],
     onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })),
@@ -67,6 +73,18 @@ function Form({ product, categories, brands }) {
     setWriting(false);
   }
 
+  async function create(body) {
+    const { data } = await api.post("/admin/products", body);
+    if (pending.length) {
+      const files = new FormData();
+      pending.forEach((p) => files.append("images", p.file));
+      // ảnh lỗi thì sản phẩm vẫn được tạo, thêm lại ở trang sửa
+      await run(() => api.post(`/admin/products/${data.id}/images`, files));
+    }
+    dirty.current = false;
+    navigate(`/products/${data.id}`, { replace: true });
+  }
+
   async function submit(e) {
     e.preventDefault();
     if (!variants.length) return toast.error("Cần ít nhất một phân loại");
@@ -83,14 +101,9 @@ function Form({ product, categories, brands }) {
     };
     setSaving(true);
     await run(async () => {
-      if (product) {
-        await api.put(`/admin/products/${product.id}`, body);
-        setBaseline(snapshot);
-      } else {
-        const { data } = await api.post("/admin/products", body);
-        dirty.current = false;
-        navigate(`/products/${data.id}`, { replace: true });
-      }
+      if (!product) return create(body);
+      await api.put(`/admin/products/${product.id}`, body);
+      setBaseline(snapshot);
     }, "Đã lưu sản phẩm");
     setSaving(false);
   }
@@ -99,6 +112,12 @@ function Form({ product, categories, brands }) {
     <>
       <Title>{product ? "Sửa sản phẩm" : "Thêm sản phẩm"}</Title>
       <form onSubmit={submit}>
+        <ProductImages
+          productId={product?.id}
+          initial={product?.images}
+          pending={pending}
+          onPending={setPending}
+        />
         <Card className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Tên"
@@ -172,9 +191,6 @@ function Form({ product, categories, brands }) {
           </Button>
         </div>
       </form>
-      {product && (
-        <ProductImages productId={product.id} initial={product.images} />
-      )}
       {blocker.state === "blocked" && (
         <ConfirmDialog
           title="Xác nhận hủy?"

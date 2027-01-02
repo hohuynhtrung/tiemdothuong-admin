@@ -1,4 +1,4 @@
-export const vnd = (n) => `${n.toLocaleString("vi-VN")}đ`;
+export const vnd = (n) => `${Number(n).toLocaleString("vi-VN")} VNĐ`;
 export const dateTime = (d) => new Date(d).toLocaleString("vi-VN");
 
 export const STATUS = {

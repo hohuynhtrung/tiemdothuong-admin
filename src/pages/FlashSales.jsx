@@ -7,6 +7,8 @@ import { api, run } from "../lib/api";
 import { toISO, toLocalInput } from "../lib/date";
 import { dateTime, vnd } from "../lib/format";
 import { confirm } from "../stores/confirm";
+import Thumb from "../components/Thumb";
+import MoneyInput from "../components/MoneyInput";
 
 const emptyItem = () => ({
   key: crypto.randomUUID(),
@@ -87,13 +89,11 @@ function SaleForm({ sale, onDone, onCancel }) {
               excluded={items.map((i) => i.productId)}
               onPick={(p) => edit(item.key, { productId: p.id, product: p })}
             />
-            <Field
+            <MoneyInput
               label="Giá sale"
-              type="number"
-              min="1"
               required
               value={item.salePrice}
-              onChange={(e) => edit(item.key, { salePrice: e.target.value })}
+              onChange={(salePrice) => edit(item.key, { salePrice })}
             />
             <Field
               label="Số suất"
@@ -176,9 +176,12 @@ export default function FlashSales() {
             label: "Sản phẩm",
             render: (s) =>
               s.items.map((i) => (
-                <p key={i.id}>
-                  {i.product.name}: {vnd(i.salePrice)} ({i.sold}/{i.quantity})
-                </p>
+                <div key={i.id} className="flex items-center gap-3 py-1">
+                  <Thumb images={i.product.images} />
+                  <p>
+                    {i.product.name}: {vnd(i.salePrice)} ({i.sold}/{i.quantity})
+                  </p>
+                </div>
               )),
           },
           {

@@ -56,6 +56,7 @@ export default function Reviews() {
             columns={[
               { label: "Sản phẩm", render: (r) => r.product.name },
               { label: "Khách", render: (r) => r.user.fullName },
+              { label: "Gmail", render: (r) => r.user.email },
               { label: "Sao", render: (r) => `${r.rating}/5` },
               {
                 label: "Nội dung",

@@ -6,7 +6,9 @@ import { api } from "../lib/api";
 import { dateTime } from "../lib/format";
 import { bumpChat, useChat } from "../stores/chat";
 
-function Thread({ customerId }) {
+function Thread({ customer }) {
+  const customerId = customer.id;
+  const phone = customer.phone ?? customer.addresses[0]?.phone;
   const socket = useChat((s) => s.socket);
   const tick = useChat((s) => s.tick);
   const { data } = useFetch(
@@ -42,6 +44,12 @@ function Thread({ customerId }) {
   return (
     <Card className="flex h-[70vh] flex-col p-0!">
       <div className="flex-1 space-y-2 overflow-y-auto p-4 text-sm">
+        <div className="border-b border-brand-100 p-4 text-sm">
+          <p className="font-bold">{customer.fullName}</p>
+          <p className="text-ink/60">
+            Email: {customer.email} | SĐT: {phone ?? "Chưa có"}
+          </p>
+        </div>
         {data?.map((m) => (
           <div
             key={m.id}
@@ -106,11 +114,14 @@ export default function Chat() {
             </button>
           ))}
         </Card>
-        {selected ? (
-          <Thread key={selected} customerId={selected} />
-        ) : (
-          <Card>Chọn một hội thoại để trả lời.</Card>
-        )}
+        {(() => {
+          const current = data?.find((c) => c.customerId === selected);
+          return current ? (
+            <Thread key={selected} customer={current.customer} />
+          ) : (
+            <Card>Chọn một hội thoại để trả lời.</Card>
+          );
+        })()}
       </div>
     </>
   );

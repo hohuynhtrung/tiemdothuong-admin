@@ -1,8 +1,9 @@
 import { Link } from "react-router";
-import { Button, Pagination, Table, Title, input } from "../components/ui";
+import { Pagination, Table, Title, input } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
 import SearchInput from "../components/SearchInput";
+import { dateTime } from "../lib/format";
 
 export default function Customers() {
   const { params, update, query } = useListParams();
@@ -38,6 +39,11 @@ export default function Customers() {
               { label: "Email", render: (c) => c.email },
               { label: "SĐT", render: (c) => c.phone ?? "" },
               { label: "Số đơn", render: (c) => c._count.orders },
+              {
+                label: "Đăng nhập gần nhất",
+                render: (c) =>
+                  c.lastLoginAt ? dateTime(c.lastLoginAt) : "Chưa ghi nhận",
+              },
             ]}
           />
           <Pagination

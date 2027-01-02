@@ -7,6 +7,7 @@ import { useFetch } from "../hooks/useFetch";
 import { useListParams } from "../hooks/useListParams";
 import { api, run } from "../lib/api";
 import { vnd } from "../lib/format";
+import Thumb from "../components/Thumb";
 
 export default function Products() {
   const { params, update, query } = useListParams();
@@ -74,6 +75,7 @@ export default function Products() {
           <Table
             rows={data.items}
             columns={[
+              { label: "Ảnh", render: (p) => <Thumb images={p.images} /> },
               { label: "Tên", render: (p) => p.name },
               { label: "Danh mục", render: (p) => p.category.name },
               { label: "Giá từ", render: (p) => vnd(p.minPrice) },
