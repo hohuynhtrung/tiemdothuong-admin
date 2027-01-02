@@ -25,11 +25,12 @@ function CouponForm({ coupon, onDone, onCancel }) {
   const [type, setType] = useState(c.type ?? "PERCENT");
   const [isPrivate, setPrivate] = useState(c.isPrivate ?? false);
   const [users, setUsers] = useState(c.allowedUsers ?? []);
+  const [newUser, setNewUser] = useState(c.newUserOnly ?? false);
   const nextMonth = new Date(Date.now() + 30 * 86400_000);
 
   async function submit(e) {
     e.preventDefault();
-    if (isPrivate && !users.length)
+    if (isPrivate && !newUser && !users.length)
       return toast.error("Chọn ít nhất một khách hàng");
     const f = Object.fromEntries(new FormData(e.currentTarget));
     const body = {
@@ -43,7 +44,8 @@ function CouponForm({ coupon, onDone, onCancel }) {
       startsAt: toISO(f.startsAt),
       expiresAt: toISO(f.expiresAt),
       isActive: f.isActive === "on",
-      isPrivate,
+      isPrivate: isPrivate && !newUser,
+      newUserOnly: newUser,
       userIds: users.map((u) => u.id),
     };
     const ok = await run(
@@ -115,12 +117,14 @@ function CouponForm({ coupon, onDone, onCancel }) {
             defaultValue={c.usageLimit ?? 100}
           />
           <Field
+            key={newUser ? "locked" : "free"}
             label="Lượt mỗi người"
             name="perUserLimit"
             type="number"
             min="1"
             required
-            defaultValue={c.perUserLimit ?? 1}
+            readOnly={newUser}
+            defaultValue={newUser ? 1 : (c.perUserLimit ?? 1)}
           />
           <Field
             label="Bắt đầu"
@@ -149,13 +153,25 @@ function CouponForm({ coupon, onDone, onCancel }) {
           <label>
             <input
               type="checkbox"
-              checked={isPrivate}
-              onChange={(e) => setPrivate(e.target.checked)}
+              checked={newUser}
+              onChange={(e) => setNewUser(e.target.checked)}
             />{" "}
-            Chỉ cho tài khoản được chọn
+            Mã chào mừng tài khoản mới (24 giờ)
           </label>
+          {!newUser && (
+            <label>
+              <input
+                type="checkbox"
+                checked={isPrivate}
+                onChange={(e) => setPrivate(e.target.checked)}
+              />{" "}
+              Chỉ cho tài khoản được chọn
+            </label>
+          )}
         </div>
-        {isPrivate && <CustomerPicker selected={users} onChange={setUsers} />}
+        {isPrivate && !newUser && (
+          <CustomerPicker selected={users} onChange={setUsers} />
+        )}
         <div className="flex gap-2">
           <Button>{coupon ? "Cập nhật" : "Thêm mã"}</Button>
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -236,9 +252,11 @@ export default function Coupons() {
               {
                 label: "Áp dụng cho",
                 render: (c) =>
-                  c.isPrivate
-                    ? `${c.allowedUsers.length} tài khoản`
-                    : "Mọi khách",
+                  c.newUserOnly
+                    ? "Tài khoản mới (24 giờ)"
+                    : c.isPrivate
+                      ? `${c.allowedUsers.length} tài khoản`
+                      : "Mọi khách",
               },
               {
                 label: "Đã dùng",
